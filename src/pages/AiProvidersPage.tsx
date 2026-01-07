@@ -6,6 +6,7 @@ import {
   ClaudeSection,
   CodexSection,
   GeminiSection,
+  KiroSection,
   OpenAISection,
   VertexSection,
   useProviderStats,
@@ -22,7 +23,7 @@ import {
 } from '@/components/providers/utils';
 import { ampcodeApi, providersApi } from '@/services/api';
 import { useAuthStore, useConfigStore, useNotificationStore, useThemeStore } from '@/stores';
-import type { GeminiKeyConfig, OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
+import type { GeminiKeyConfig, OpenAIProviderConfig, ProviderKeyConfig, KiroConfig } from '@/types';
 import { buildHeaderObject, headersToEntries } from '@/utils/headers';
 import styles from './AiProvidersPage.module.scss';
 
@@ -44,6 +45,7 @@ export function AiProvidersPage() {
   const [codexConfigs, setCodexConfigs] = useState<ProviderKeyConfig[]>([]);
   const [claudeConfigs, setClaudeConfigs] = useState<ProviderKeyConfig[]>([]);
   const [vertexConfigs, setVertexConfigs] = useState<ProviderKeyConfig[]>([]);
+  const [kiroConfigs, setKiroConfigs] = useState<KiroConfig[]>([]);
   const [openaiProviders, setOpenaiProviders] = useState<OpenAIProviderConfig[]>([]);
 
   const [saving, setSaving] = useState(false);
@@ -66,9 +68,10 @@ export function AiProvidersPage() {
     setLoading(true);
     setError('');
     try {
-      const [configResult, vertexResult, ampcodeResult] = await Promise.allSettled([
+      const [configResult, vertexResult, kiroResult, ampcodeResult] = await Promise.allSettled([
         fetchConfig(),
         providersApi.getVertexConfigs(),
+        providersApi.getKiroConfigs(),
         ampcodeApi.getAmpcode(),
       ]);
 
@@ -81,12 +84,19 @@ export function AiProvidersPage() {
       setCodexConfigs(data?.codexApiKeys || []);
       setClaudeConfigs(data?.claudeApiKeys || []);
       setVertexConfigs(data?.vertexApiKeys || []);
+      setKiroConfigs(data?.kiro || []);
       setOpenaiProviders(data?.openaiCompatibility || []);
 
       if (vertexResult.status === 'fulfilled') {
         setVertexConfigs(vertexResult.value || []);
         updateConfigValue('vertex-api-key', vertexResult.value || []);
         clearCache('vertex-api-key');
+      }
+
+      if (kiroResult.status === 'fulfilled') {
+        setKiroConfigs(kiroResult.value || []);
+        updateConfigValue('kiro', kiroResult.value || []);
+        clearCache('kiro');
       }
 
       if (ampcodeResult.status === 'fulfilled') {
@@ -111,12 +121,14 @@ export function AiProvidersPage() {
     if (config?.codexApiKeys) setCodexConfigs(config.codexApiKeys);
     if (config?.claudeApiKeys) setClaudeConfigs(config.claudeApiKeys);
     if (config?.vertexApiKeys) setVertexConfigs(config.vertexApiKeys);
+    if (config?.kiro) setKiroConfigs(config.kiro);
     if (config?.openaiCompatibility) setOpenaiProviders(config.openaiCompatibility);
   }, [
     config?.geminiApiKeys,
     config?.codexApiKeys,
     config?.claudeApiKeys,
     config?.vertexApiKeys,
+    config?.kiro,
     config?.openaiCompatibility,
   ]);
 
@@ -138,6 +150,10 @@ export function AiProvidersPage() {
 
   const openAmpcodeModal = () => {
     setModal({ type: 'ampcode', index: null });
+  };
+
+  const openKiroModal = (index: number | null) => {
+    setModal({ type: 'kiro', index });
   };
 
   const openOpenaiModal = (index: number | null) => {
@@ -441,6 +457,48 @@ export function AiProvidersPage() {
     }
   };
 
+  const saveKiro = async (form: KiroConfig, editIndex: number | null) => {
+    setSaving(true);
+    try {
+      const nextList =
+        editIndex !== null
+          ? kiroConfigs.map((item, idx) => (idx === editIndex ? form : item))
+          : [...kiroConfigs, form];
+
+      await providersApi.saveKiroConfigs(nextList);
+      setKiroConfigs(nextList);
+      updateConfigValue('kiro', nextList);
+      clearCache('kiro');
+      const message =
+        editIndex !== null
+          ? t('notification.kiro_config_updated')
+          : t('notification.kiro_config_added');
+      showNotification(message, 'success');
+      closeModal();
+    } catch (err: unknown) {
+      const message = getErrorMessage(err);
+      showNotification(`${t('notification.update_failed')}: ${message}`, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteKiro = async (index: number) => {
+    if (!window.confirm(t('ai_providers.kiro_delete_confirm'))) return;
+    try {
+      // NOTE: Kiro deletion by index is what we support in providersApi
+      await providersApi.deleteKiroConfig(index);
+      const next = kiroConfigs.filter((_, idx) => idx !== index);
+      setKiroConfigs(next);
+      updateConfigValue('kiro', next);
+      clearCache('kiro');
+      showNotification(t('notification.kiro_config_deleted'), 'success');
+    } catch (err: unknown) {
+      const message = getErrorMessage(err);
+      showNotification(`${t('notification.delete_failed')}: ${message}`, 'error');
+    }
+  };
+
   const saveOpenai = async (form: OpenAIFormState, editIndex: number | null) => {
     setSaving(true);
     try {
@@ -503,6 +561,7 @@ export function AiProvidersPage() {
   const codexModalIndex = modal?.type === 'codex' ? modal.index : null;
   const claudeModalIndex = modal?.type === 'claude' ? modal.index : null;
   const vertexModalIndex = modal?.type === 'vertex' ? modal.index : null;
+  const kiroModalIndex = modal?.type === 'kiro' ? modal.index : null;
   const openaiModalIndex = modal?.type === 'openai' ? modal.index : null;
 
   return (
@@ -581,6 +640,20 @@ export function AiProvidersPage() {
           onDelete={deleteVertex}
           onCloseModal={closeModal}
           onSave={saveVertex}
+        />
+
+        <KiroSection
+          configs={kiroConfigs}
+          loading={loading}
+          disableControls={disableControls}
+          isSaving={saving}
+          isModalOpen={modal?.type === 'kiro'}
+          modalIndex={kiroModalIndex}
+          onAdd={() => openKiroModal(null)}
+          onEdit={(index) => openKiroModal(index)}
+          onDelete={deleteKiro}
+          onCloseModal={closeModal}
+          onSave={saveKiro}
         />
 
         <AmpcodeSection

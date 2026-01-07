@@ -6,12 +6,14 @@ import { apiClient } from './client';
 import {
   normalizeGeminiKeyConfig,
   normalizeOpenAIProvider,
-  normalizeProviderKeyConfig
+  normalizeProviderKeyConfig,
+  normalizeKiroConfig
 } from './transformers';
 import type {
   GeminiKeyConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
+  KiroConfig,
   ApiKeyEntry,
   ModelAlias
 } from '@/types';
@@ -115,6 +117,21 @@ const serializeOpenAIProvider = (provider: OpenAIProviderConfig) => {
   return payload;
 };
 
+const serializeKiroKey = (config: KiroConfig) => {
+  const payload: Record<string, any> = {};
+  if (config.proxyUrl) payload['proxy-url'] = config.proxyUrl;
+
+  if (config.tokenFile) {
+    payload['token-file'] = config.tokenFile;
+    if (config.agentTaskType) payload['agent-task-type'] = config.agentTaskType;
+  } else {
+    if (config.accessToken) payload['access-token'] = config.accessToken;
+    if (config.refreshToken) payload['refresh-token'] = config.refreshToken;
+    if (config.profileArn) payload['profile-arn'] = config.profileArn;
+  }
+  return payload;
+};
+
 export const providersApi = {
   async getGeminiKeys(): Promise<GeminiKeyConfig[]> {
     const data = await apiClient.get('/gemini-api-key');
@@ -194,5 +211,20 @@ export const providersApi = {
     apiClient.patch('/openai-compatibility', { index, value: serializeOpenAIProvider(value) }),
 
   deleteOpenAIProvider: (name: string) =>
-    apiClient.delete(`/openai-compatibility?name=${encodeURIComponent(name)}`)
+    apiClient.delete(`/openai-compatibility?name=${encodeURIComponent(name)}`),
+
+  async getKiroConfigs(): Promise<KiroConfig[]> {
+    const data = await apiClient.get('/kiro');
+    const list = (data && (data.kiro ?? data.items ?? data)) as any;
+    if (!Array.isArray(list)) return [];
+    return list.map((item) => normalizeKiroConfig(item)).filter(Boolean) as KiroConfig[];
+  },
+
+  saveKiroConfigs: (configs: KiroConfig[]) =>
+    apiClient.put('/kiro', configs.map((item) => serializeKiroKey(item))),
+
+  updateKiroConfig: (index: number, value: KiroConfig) =>
+    apiClient.patch('/kiro', { index, value: serializeKiroKey(value) }),
+
+  deleteKiroConfig: (index: number) => apiClient.delete(`/kiro?index=${index}`)
 };
