@@ -4,6 +4,7 @@ import type {
   ModelAlias,
   OpenAIProviderConfig,
   ProviderKeyConfig,
+  KiroConfig,
   AmpcodeConfig,
   AmpcodeModelMapping
 } from '@/types';
@@ -234,6 +235,36 @@ const normalizeAmpcodeConfig = (payload: any): AmpcodeConfig | undefined => {
   return config;
 };
 
+const normalizeKiroConfig = (item: any): KiroConfig | null => {
+  if (!item || typeof item !== 'object') return null;
+
+  const config: KiroConfig = {};
+  const proxyUrl = item['proxy-url'] ?? item.proxyUrl;
+  if (proxyUrl) config.proxyUrl = String(proxyUrl);
+
+  const tokenFile = item['token-file'] ?? item.tokenFile;
+  if (tokenFile) {
+    config.tokenFile = String(tokenFile);
+    const agentTaskType = item['agent-task-type'] ?? item.agentTaskType;
+    if (agentTaskType) config.agentTaskType = String(agentTaskType);
+  } else {
+    const accessToken = item['access-token'] ?? item.accessToken;
+    if (accessToken) config.accessToken = String(accessToken);
+    const refreshToken = item['refresh-token'] ?? item.refreshToken;
+    if (refreshToken) config.refreshToken = String(refreshToken);
+    const profileArn = item['profile-arn'] ?? item.profileArn;
+    if (profileArn) config.profileArn = String(profileArn);
+  }
+
+  // If neither token-file nor access-token is present, it might be an invalid config,
+  // but we'll return what we have if any field is present.
+  if (!config.tokenFile && !config.accessToken && !config.refreshToken && !config.profileArn && !config.proxyUrl) {
+    return null;
+  }
+
+  return config;
+};
+
 /**
  * 规范化 /config 返回值
  */
@@ -309,6 +340,11 @@ export const normalizeConfigResponse = (raw: any): Config => {
     config.ampcode = ampcode;
   }
 
+  const kiroList = raw.kiro;
+  if (Array.isArray(kiroList)) {
+    config.kiro = kiroList.map(normalizeKiroConfig).filter(Boolean) as KiroConfig[];
+  }
+
   const oauthExcluded = normalizeOauthExcluded(raw['oauth-excluded-models'] ?? raw.oauthExcludedModels);
   if (oauthExcluded) {
     config.oauthExcludedModels = oauthExcluded;
@@ -326,5 +362,6 @@ export {
   normalizeHeaders,
   normalizeExcludedModels,
   normalizeAmpcodeConfig,
-  normalizeAmpcodeModelMappings
+  normalizeAmpcodeModelMappings,
+  normalizeKiroConfig
 };

@@ -45,3 +45,17 @@ export interface OpenAIProviderConfig {
   testModel?: string;
   [key: string]: any;
 }
+
+export interface KiroConfig {
+  // Token File Mode
+  tokenFile?: string;
+  agentTaskType?: string;
+
+  // Manual Token Mode
+  accessToken?: string;
+  refreshToken?: string;
+  profileArn?: string;
+
+  // Common
+  proxyUrl?: string;
+}

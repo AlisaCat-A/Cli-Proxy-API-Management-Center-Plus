@@ -1,4 +1,4 @@
-import type { ApiKeyEntry, GeminiKeyConfig, ProviderKeyConfig } from '@/types';
+import type { ApiKeyEntry, GeminiKeyConfig, ProviderKeyConfig, KiroConfig } from '@/types';
 import type { HeaderEntry } from '@/utils/headers';
 import type { KeyStats, UsageDetail } from '@/utils/usage';
 
@@ -8,7 +8,8 @@ export type ProviderModal =
   | { type: 'claude'; index: number | null }
   | { type: 'vertex'; index: number | null }
   | { type: 'ampcode'; index: null }
-  | { type: 'openai'; index: number | null };
+  | { type: 'openai'; index: number | null }
+  | { type: 'kiro'; index: number | null };
 
 export interface ModelEntry {
   name: string;
@@ -31,6 +32,10 @@ export interface AmpcodeFormState {
   forceModelMappings: boolean;
   mappingEntries: ModelEntry[];
 }
+
+export type KiroFormState = KiroConfig & {
+  mode: 'file' | 'token';
+};
 
 export type GeminiFormState = GeminiKeyConfig & { excludedText: string };
 
