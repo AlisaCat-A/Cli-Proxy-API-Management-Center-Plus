@@ -465,6 +465,18 @@
     "fetch_all": "获取全部",
     "remaining_amount": "剩余 {{count}}"
   },
+  "kiro_quota": {
+    "title": "Kiro 配置",
+    "empty_title": "暂无 Kiro 认证",
+    "empty_desc": "上传 Kiro 认证文件后即可查看配置状态。",
+    "idle": "尚未检查配置，请点击刷新按钮。",
+    "loading": "正在检查配置...",
+    "load_failed": "检查配置失败：{{message}}",
+    "missing_auth_index": "认证文件缺少 auth_index",
+    "configured_message": "Kiro 配置有效。",
+    "not_configured": "Kiro 配置无效。",
+    "refresh_button": "刷新状态"
+  },
   "vertex_import": {
     "title": "Vertex JSON 登录",
     "description": "上传 Google 服务账号 JSON，使用 CLI vertex-import 同步规则写入 auth-dir/vertex-<project>.json。",

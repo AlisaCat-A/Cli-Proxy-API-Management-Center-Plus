@@ -25,6 +25,7 @@ interface ProviderStats {
   codex: number | null;
   claude: number | null;
   openai: number | null;
+  kiro: number | null;
 }
 
 export function DashboardPage() {
@@ -51,7 +52,8 @@ export function DashboardPage() {
     gemini: null,
     codex: null,
     claude: null,
-    openai: null
+    openai: null,
+    kiro: null
   });
 
   const [loading, setLoading] = useState(true);
@@ -119,13 +121,14 @@ export function DashboardPage() {
     const fetchStats = async () => {
       setLoading(true);
       try {
-        const [keysRes, filesRes, geminiRes, codexRes, claudeRes, openaiRes] = await Promise.allSettled([
+        const [keysRes, filesRes, geminiRes, codexRes, claudeRes, openaiRes, kiroRes] = await Promise.allSettled([
           apiKeysApi.list(),
           authFilesApi.list(),
           providersApi.getGeminiKeys(),
           providersApi.getCodexConfigs(),
           providersApi.getClaudeConfigs(),
-          providersApi.getOpenAIProviders()
+          providersApi.getOpenAIProviders(),
+          providersApi.getKiroConfigs()
         ]);
 
         setStats({
@@ -137,7 +140,8 @@ export function DashboardPage() {
           gemini: geminiRes.status === 'fulfilled' ? geminiRes.value.length : null,
           codex: codexRes.status === 'fulfilled' ? codexRes.value.length : null,
           claude: claudeRes.status === 'fulfilled' ? claudeRes.value.length : null,
-          openai: openaiRes.status === 'fulfilled' ? openaiRes.value.length : null
+          openai: openaiRes.status === 'fulfilled' ? openaiRes.value.length : null,
+          kiro: kiroRes.status === 'fulfilled' ? kiroRes.value.length : null
         });
       } finally {
         setLoading(false);
@@ -157,17 +161,20 @@ export function DashboardPage() {
     providerStats.gemini !== null &&
     providerStats.codex !== null &&
     providerStats.claude !== null &&
-    providerStats.openai !== null;
+    providerStats.openai !== null &&
+    providerStats.kiro !== null;
   const hasProviderStats =
     providerStats.gemini !== null ||
     providerStats.codex !== null ||
     providerStats.claude !== null ||
-    providerStats.openai !== null;
+    providerStats.openai !== null ||
+    providerStats.kiro !== null;
   const totalProviderKeys = providerStatsReady
     ? (providerStats.gemini ?? 0) +
       (providerStats.codex ?? 0) +
       (providerStats.claude ?? 0) +
-      (providerStats.openai ?? 0)
+      (providerStats.openai ?? 0) +
+      (providerStats.kiro ?? 0)
     : 0;
 
   const quickStats: QuickStat[] = [
@@ -191,7 +198,7 @@ export function DashboardPage() {
             codex: providerStats.codex ?? '-',
             claude: providerStats.claude ?? '-',
             openai: providerStats.openai ?? '-'
-          })
+          }) + `, Kiro: ${providerStats.kiro ?? '-'}`
         : undefined
     },
     {

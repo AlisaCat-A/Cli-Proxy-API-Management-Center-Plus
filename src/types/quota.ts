@@ -112,6 +112,14 @@ export interface AntigravityQuotaState {
   errorStatus?: number;
 }
 
+export interface KiroQuotaState {
+  status: 'idle' | 'loading' | 'success' | 'error';
+  // Kiro does not seem to have a public quota API, so we just track connection status
+  isConfigured: boolean;
+  error?: string;
+  errorStatus?: number;
+}
+
 export interface GeminiCliQuotaBucketState {
   id: string;
   label: string;
